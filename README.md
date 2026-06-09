@@ -106,12 +106,6 @@ Short version:
 
 ---
 
-## 📸 Screenshots
-
-> *(Add screenshots from your PDI here — Incident list, Catalog, Flow Designer canvas, ATF results)*
-
----
-
 ## 👩‍💻 About This Project
 
 I'm a CS (Data Science Hons) grad with **ServiceNow CSA + CAD certifications**, building a portfolio of real PDI projects before starting my career in Sydney. This is my most complete project — it covers everything from form scripting to REST integration to automated testing.
