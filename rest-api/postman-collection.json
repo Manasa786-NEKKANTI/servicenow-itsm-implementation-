@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "ITSM Portal — HR Sync API Tests",
+    "description": "Postman collection for testing the /api/manasa/hr_sync REST endpoint on a ServiceNow PDI. I used this during development to simulate the HR system calling ServiceNow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "sn_instance", "value": "dev123456.service-now.com", "description": "Replace with your PDI URL" },
+    { "key": "sn_user",     "value": "admin" },
+    { "key": "sn_pass",     "value": "your_password_here" }
+  ],
+  "item": [
+    {
+      "name": "POST — Create New Employee (Happy Path)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('Response is success', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.success).to.be.true;",
+              "    pm.expect(body.data.user_sys_id).to.be.a('string');",
+              "    pm.expect(body.data.is_new_user).to.be.true;",
+              "    pm.collectionVariables.set('created_user_sysid', body.data.user_sys_id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept",       "value": "application/json" }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{sn_user}}" },
+            { "key": "password", "value": "{{sn_pass}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employee_id\":   \"EMP-20250301\",\n  \"first_name\":    \"Jane\",\n  \"last_name\":     \"Doe\",\n  \"email\":         \"jane.doe@company.com\",\n  \"department\":    \"Engineering\",\n  \"job_title\":     \"Software Engineer\",\n  \"manager_email\": \"admin@company.com\",\n  \"start_date\":    \"2025-04-01\",\n  \"location\":      \"Sydney\"\n}"
+        },
+        "url": {
+          "raw": "https://{{sn_instance}}/api/manasa/hr_sync/employee",
+          "protocol": "https",
+          "host": ["{{sn_instance}}"],
+          "path": ["api", "manasa", "hr_sync", "employee"]
+        }
+      }
+    },
+    {
+      "name": "POST — Missing Required Fields (400 Expected)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error message mentions missing fields', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.success).to.be.false;",
+              "    pm.expect(body.message).to.include('Missing required fields');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{sn_user}}" },
+            { "key": "password", "value": "{{sn_pass}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Incomplete\"\n}"
+        },
+        "url": {
+          "raw": "https://{{sn_instance}}/api/manasa/hr_sync/employee",
+          "protocol": "https",
+          "host": ["{{sn_instance}}"],
+          "path": ["api", "manasa", "hr_sync", "employee"]
+        }
+      }
+    },
+    {
+      "name": "POST — Malformed JSON (400 Expected)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('Invalid JSON error', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.message).to.include('Invalid JSON');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{sn_user}}" },
+            { "key": "password", "value": "{{sn_pass}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{ this is not valid JSON }"
+        },
+        "url": {
+          "raw": "https://{{sn_instance}}/api/manasa/hr_sync/employee",
+          "protocol": "https",
+          "host": ["{{sn_instance}}"],
+          "path": ["api", "manasa", "hr_sync", "employee"]
+        }
+      }
+    },
+    {
+      "name": "POST — Update Existing Employee (200 Expected)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('is_new_user is false', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.data.is_new_user).to.be.false;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{sn_user}}" },
+            { "key": "password", "value": "{{sn_pass}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employee_id\":   \"EMP-20250301\",\n  \"first_name\":    \"Jane\",\n  \"last_name\":     \"Doe\",\n  \"email\":         \"jane.doe@company.com\",\n  \"department\":    \"Engineering\",\n  \"job_title\":     \"Senior Software Engineer\",\n  \"manager_email\": \"admin@company.com\",\n  \"start_date\":    \"2025-04-01\",\n  \"location\":      \"Sydney\"\n}"
+        },
+        "url": {
+          "raw": "https://{{sn_instance}}/api/manasa/hr_sync/employee",
+          "protocol": "https",
+          "host": ["{{sn_instance}}"],
+          "path": ["api", "manasa", "hr_sync", "employee"]
+        }
+      }
+    }
+  ]
+}
